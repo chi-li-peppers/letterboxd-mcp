@@ -1,0 +1,77 @@
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+import pytest
+
+from letterboxd_mcp.config import Settings
+from letterboxd_mcp.tmdb import TMDB
+from letterboxd_mcp.tools import read_export
+from letterboxd_mcp.tools import watchlist as watchlist_tools
+from letterboxd_mcp.tools.activity import get_recent_activity
+from letterboxd_mcp.tools.taste import analyze_taste
+
+ENVELOPE_KEYS = {"success", "data", "error", "metadata"}
+
+
+@pytest.mark.anyio
+async def test_success_envelope_shape(settings: Settings, cache) -> None:
+    response = await analyze_taste(settings, cache)
+    assert set(response) == ENVELOPE_KEYS
+    assert response["success"] is True
+    assert response["error"] is None
+    assert response["metadata"]["source"] == "local_export"
+    assert json.dumps(response)  # must stay JSON-serialisable for the MCP layer
+
+
+@pytest.mark.anyio
+async def test_missing_export_returns_error_envelope(cache) -> None:
+    settings = Settings(export_dir=Path("/nonexistent-out"), cache_dir=Path("/nonexistent-cache"))
+    response = await analyze_taste(settings, cache)
+    assert response["success"] is False
+    assert response["error"]["code"] == "INVALID_PROFILE"
+    assert "Traceback" not in json.dumps(response)
+
+
+@pytest.mark.anyio
+async def test_unexpected_error_is_wrapped(settings: Settings, cache, monkeypatch) -> None:
+    def boom(*args, **kwargs):
+        raise RuntimeError("kaboom")
+
+    monkeypatch.setattr(watchlist_tools, "read_export", boom)
+    response = await watchlist_tools.get_watchlist(settings, cache, TMDB(None, cache))
+    assert response["success"] is False
+    assert response["error"]["code"] == "INTERNAL_ERROR"
+    assert "kaboom" not in json.dumps(response)
+
+
+@pytest.mark.anyio
+async def test_recent_activity_needs_a_username(cache) -> None:
+    settings = Settings(export_dir=Path("/nonexistent-out"), cache_dir=Path("/nonexistent-cache"))
+    response = await get_recent_activity(settings, cache)
+    assert response["error"]["code"] == "INVALID_ARGUMENT"
+
+
+@pytest.mark.anyio
+async def test_export_cache_invalidates_on_file_change(tmp_path: Path, cache) -> None:
+    export_dir = tmp_path / "export"
+    export_dir.mkdir()
+    watched = export_dir / "watched.csv"
+    watched.write_text("Date,Name,Year\n2024-01-01,Heat,1995\n", encoding="utf-8")
+    local = Settings(
+        export_dir=tmp_path / "out", cache_dir=tmp_path / "cache", profiles={"default": export_dir}
+    )
+
+    first, cached_before = read_export(local, cache)
+    second, cached_after = read_export(local, cache)
+    assert cached_before is False and cached_after is True
+    assert len(first.file("watched")) == 1 and len(second.file("watched")) == 1
+
+    watched.write_text("Date,Name,Year\n2024-01-01,Heat,1995\n2024-01-02,Stalker,1979\n", encoding="utf-8")
+    os.utime(watched, (0, 0))  # force a different mtime even on coarse filesystems
+
+    third, cached_changed = read_export(local, cache)
+    assert cached_changed is False
+    assert len(third.file("watched")) == 2

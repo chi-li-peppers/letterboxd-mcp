@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss xmlns:letterboxd="https://letterboxd.com" xmlns:tmdb="https://www.themoviedb.org" version="2.0">
+  <channel>
+    <title>example_user</title>
+    <link>https://letterboxd.com/example_user/</link>
+    <description>example_user's recent activity</description>
+    <item>
+      <title>Heat, 1995 - ★★★★</title>
+      <link>https://letterboxd.com/example_user/film/heat/</link>
+      <guid isPermaLink="false">letterboxd-watch-1</guid>
+      <pubDate>Sat, 06 Jan 2024 10:00:00 +0000</pubDate>
+      <letterboxd:watchedDate>2024-01-06</letterboxd:watchedDate>
+      <letterboxd:rewatch>No</letterboxd:rewatch>
+      <letterboxd:filmTitle>Heat</letterboxd:filmTitle>
+      <letterboxd:filmYear>1995</letterboxd:filmYear>
+      <letterboxd:memberRating>4.0</letterboxd:memberRating>
+      <tmdb:movieId>949</tmdb:movieId>
+      <description><![CDATA[<p>Watched on Saturday January 6, 2024.</p>]]></description>
+    </item>
+    <item>
+      <title>Stalker, 1979 - ★★★★★</title>
+      <link>https://letterboxd.com/example_user/film/stalker/</link>
+      <guid isPermaLink="false">letterboxd-review-2</guid>
+      <pubDate>Sun, 10 Mar 2024 21:00:00 +0000</pubDate>
+      <letterboxd:watchedDate>2024-03-10</letterboxd:watchedDate>
+      <letterboxd:rewatch>Yes</letterboxd:rewatch>
+      <letterboxd:filmTitle>Stalker</letterboxd:filmTitle>
+      <letterboxd:filmYear>1979</letterboxd:filmYear>
+      <letterboxd:memberRating>5.0</letterboxd:memberRating>
+      <letterboxd:review>Second time, even slower and better.</letterboxd:review>
+      <tmdb:movieId>1398</tmdb:movieId>
+      <description><![CDATA[<p>Second time, even slower and better.</p>]]></description>
+    </item>
+  </channel>
+</rss>
