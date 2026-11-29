@@ -6,6 +6,7 @@ import csv
 import io
 import logging
 import zipfile
+import zlib
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -114,16 +115,25 @@ def _from_zip(path: Path) -> dict[str, list[dict[str, str]]]:
                     raise ToolError(errors.INVALID_EXPORT, "Archive expands beyond the size limit")
                 stem, _, ext = basename.rpartition(".")
                 if ext.lower() == "csv" and stem.lower() in KNOWN_FILES:
-                    wanted.setdefault(stem.lower(), info)
+                    if stem.lower() in wanted:
+                        # Two diary.csv in one archive: picking one silently would hide data.
+                        raise ToolError(
+                            errors.INVALID_EXPORT,
+                            f"Archive contains more than one {stem.lower()}.csv",
+                        )
+                    wanted[stem.lower()] = info
             return {name: _parse_csv(_read_member(zf, info), name) for name, info in wanted.items()}
-    except zipfile.BadZipFile as exc:
+    except ToolError:
+        raise
+    except (zipfile.BadZipFile, zlib.error, EOFError, OSError, NotImplementedError, RuntimeError) as exc:
         raise ToolError(errors.INVALID_EXPORT, "Letterboxd export ZIP is corrupted") from exc
 
 
 def _from_dir(path: Path) -> dict[str, list[dict[str, str]]]:
     rows: dict[str, list[dict[str, str]]] = {}
     for child in sorted(path.iterdir()):
-        if not child.is_file() or child.suffix.lower() != ".csv":
+        # A symlinked CSV could point at any file on disk and would be shipped to the agent.
+        if child.is_symlink() or not child.is_file() or child.suffix.lower() != ".csv":
             continue
         name = child.stem.lower()
         if name not in KNOWN_FILES:
@@ -152,6 +162,8 @@ def fingerprint(path: Path) -> str:
     if path.is_dir():
         parts = []
         for child in sorted(path.iterdir()):
+            if child.is_symlink():
+                continue
             if child.is_file() and child.suffix.lower() == ".csv" and child.stem.lower() in KNOWN_FILES:
                 stat = child.stat()
                 parts.append(f"{child.name}:{stat.st_size}:{stat.st_mtime_ns}")

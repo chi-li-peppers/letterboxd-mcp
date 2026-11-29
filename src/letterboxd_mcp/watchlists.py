@@ -109,6 +109,10 @@ async def filter_watchlist(
             continue
         matched.append(row)
 
+    if unenriched:
+        notes.append(f"{unenriched} films could not be matched in TMDB and were left out")
+        partial = True
+
     data = {
         "movies": matched[:limit],
         "checked": len(checked),

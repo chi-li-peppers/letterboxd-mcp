@@ -54,8 +54,11 @@ def test_duplicate_titles_are_reported_as_ambiguous() -> None:
     first = [{"name": "Solaris", "year": "1972"}, {"name": "Solaris", "year": "1972"}]
     second = [{"name": "Solaris", "year": "1972"}]
     result = compare_lists(first, second)
-    assert result["counts"]["shared"] == 1
-    assert result["ambiguous"][0]["matches_each_side"] == [2, 1]
+    # A duplicated title+year is never resolved by picking a row: it leaves `shared`.
+    assert result["counts"]["shared"] == 0
+    assert result["counts"]["ambiguous"] == 1
+    assert len(result["ambiguous"][0]["first"]) == 2
+    assert len(result["ambiguous"][0]["second"]) == 1
 
 
 def test_best_candidate_prefers_exact_year() -> None:

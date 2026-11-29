@@ -14,6 +14,10 @@ log = logging.getLogger(__name__)
 SCHEMA_VERSION = 1
 
 
+class _SchemaMismatch(Exception):
+    """The on-disk cache was written by another schema version."""
+
+
 class Cache:
     def __init__(self, directory: Path | str, *, enabled: bool = True) -> None:
         self.path = Path(directory).expanduser() / "cache.sqlite3"
@@ -49,23 +53,39 @@ class Cache:
         for _ in range(2):
             try:
                 self.path.parent.mkdir(parents=True, exist_ok=True)
-                self._exec(
-                    "CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)"
-                )
-                self._exec(
-                    "CREATE TABLE IF NOT EXISTS kv ("
-                    "key TEXT PRIMARY KEY, value TEXT NOT NULL, expires REAL NOT NULL)"
-                )
-                self._exec(
-                    "INSERT OR REPLACE INTO meta(key, value) VALUES ('schema_version', ?)",
-                    (str(SCHEMA_VERSION),),
-                )
+                conn = self._connect()
+                try:
+                    with conn:
+                        conn.execute(
+                            "CREATE TABLE IF NOT EXISTS meta "
+                            "(key TEXT PRIMARY KEY, value TEXT NOT NULL)"
+                        )
+                        conn.execute(
+                            "CREATE TABLE IF NOT EXISTS kv ("
+                            "key TEXT PRIMARY KEY, value TEXT NOT NULL, expires REAL NOT NULL)"
+                        )
+                        row = conn.execute(
+                            "SELECT value FROM meta WHERE key = 'schema_version'"
+                        ).fetchone()
+                        if row is not None and row[0] != str(SCHEMA_VERSION):
+                            raise _SchemaMismatch(row[0])
+                        conn.execute(
+                            "INSERT OR REPLACE INTO meta(key, value) VALUES ('schema_version', ?)",
+                            (str(SCHEMA_VERSION),),
+                        )
+                finally:
+                    conn.close()
                 return
+            except _SchemaMismatch as exc:
+                log.warning("cache schema %s != %s, rebuilding", exc, SCHEMA_VERSION)
+                self._drop()
             except sqlite3.DatabaseError as exc:
                 log.warning("cache unusable (%s), recreating", type(exc).__name__)
                 self._drop()
             except OSError as exc:
-                log.warning("cache directory unavailable (%s), running without cache", type(exc).__name__)
+                log.warning(
+                    "cache directory unavailable (%s), running without cache", type(exc).__name__
+                )
                 self.enabled = False
                 return
         self.enabled = False

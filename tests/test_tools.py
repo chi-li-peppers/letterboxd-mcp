@@ -88,3 +88,23 @@ def test_corrupt_cache_is_recreated(tmp_path: Path) -> None:
     assert cache.enabled is True
     cache.set("k", {"value": 1}, 60)
     assert cache.get("k") == {"value": 1}
+
+
+def test_cache_schema_mismatch_rebuilds(tmp_path: Path) -> None:
+    import sqlite3
+
+    from letterboxd_mcp.cache import Cache
+
+    cache_dir = tmp_path / "cache"
+    cache_dir.mkdir()
+    conn = sqlite3.connect(cache_dir / "cache.sqlite3")
+    conn.execute("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+    conn.execute("CREATE TABLE kv (key TEXT PRIMARY KEY, value TEXT NOT NULL, expires REAL NOT NULL)")
+    conn.execute("INSERT INTO meta VALUES ('schema_version', '0')")
+    conn.commit()
+    conn.close()
+
+    cache = Cache(cache_dir)
+    assert cache.enabled is True
+    cache.set("k", {"value": 1}, 60)
+    assert cache.get("k") == {"value": 1}

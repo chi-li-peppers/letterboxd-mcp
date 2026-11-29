@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 
+import httpx
 import pytest
+import respx
 
 from letterboxd_mcp import errors
 from letterboxd_mcp.config import Settings
@@ -54,6 +57,7 @@ def test_compares_two_profiles(fixtures: Path) -> None:
         "only_second": 1,
         "first_total": 3,
         "second_total": 3,
+        "ambiguous": 0,
     }
     assert {movie["title"] for movie in result["shared"]} == {"Parasite", "Possession"}
     assert result["only_first"][0]["title"] == "Stalker"
@@ -88,3 +92,19 @@ async def test_unconfigured_export_returns_error_envelope(cache) -> None:
     assert response["success"] is False
     assert response["error"]["code"] == errors.INVALID_PROFILE
     assert response["data"] is None
+
+
+@pytest.mark.anyio
+@respx.mock
+async def test_filter_is_marked_partial_when_films_are_unmatched(settings: Settings, cache) -> None:
+    export, _ = await asyncio.to_thread(read_export, settings, cache)
+    respx.get("https://api.themoviedb.org/3/search/movie").mock(
+        return_value=httpx.Response(200, json={"results": []})
+    )
+    data, metadata = await filter_watchlist(
+        export, TMDB("test-key", cache), max_runtime=150, limit=10
+    )
+    assert data["matched"] == 0
+    assert data["unenriched"] == 3
+    assert metadata["partial"] is True
+    assert metadata["notes"]

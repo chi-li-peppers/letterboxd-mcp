@@ -93,8 +93,7 @@ async def export_recommendations_csv(
             f"{target.name} already exists in the export directory; pass overwrite=true",
         )
 
-    # Atomic: write to a sibling temp file, then rename over the target.
-    # shortcut: the exists() check above is not a lock, a rare race can overwrite.
+    # Atomic: write to a sibling temp file, then publish it with link()/replace().
     fd, tmp = tempfile.mkstemp(dir=target.parent, prefix=".letterboxd-mcp-", suffix=".csv")
     try:
         with os.fdopen(fd, "w", newline="", encoding="utf-8") as handle:
@@ -103,7 +102,15 @@ async def export_recommendations_csv(
             writer.writerows(rows)
             handle.flush()
             os.fsync(handle.fileno())
-        os.replace(tmp, target)
+        if overwrite:
+            os.replace(tmp, target)
+        else:
+            # link() fails atomically if the target appeared after the check above.
+            os.link(tmp, target)
+            Path(tmp).unlink(missing_ok=True)
+    except FileExistsError as exc:
+        Path(tmp).unlink(missing_ok=True)
+        raise ToolError(errors.FILE_ALREADY_EXISTS, f"{target.name} already exists") from exc
     except Exception as exc:
         Path(tmp).unlink(missing_ok=True)
         if isinstance(exc, OSError):

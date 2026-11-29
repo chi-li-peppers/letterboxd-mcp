@@ -109,3 +109,20 @@ async def test_invalid_archive_entries_are_rejected(zip_factory, tmp_path: Path)
     with pytest.raises(ToolError) as excinfo:
         load_export(path)
     assert excinfo.value.code == errors.INVALID_EXPORT
+
+
+def test_symlinked_csv_in_export_folder_is_ignored(tmp_path: Path) -> None:
+    from letterboxd_mcp.csv_parser import load_export
+
+    secret = tmp_path / "secret.csv"
+    secret.write_text("Date,Name,Year\n2024-01-01,Private Film,2020\n", encoding="utf-8")
+    export_dir = tmp_path / "export"
+    export_dir.mkdir()
+    (export_dir / "watched.csv").write_text(
+        "Date,Name,Year\n2024-01-01,Heat,1995\n", encoding="utf-8"
+    )
+    (export_dir / "watchlist.csv").symlink_to(secret)
+
+    export = load_export(export_dir)
+    assert "watchlist" not in export.rows
+    assert [row["name"] for row in export.file("watched")] == ["Heat"]

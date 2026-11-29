@@ -92,3 +92,11 @@ def test_folder_without_exports_is_rejected(tmp_path: Path) -> None:
     with pytest.raises(ToolError) as excinfo:
         load_export(tmp_path)
     assert excinfo.value.code == errors.INVALID_EXPORT
+
+
+def test_zip_with_duplicate_known_files_is_rejected(zip_factory, fixtures: Path) -> None:
+    data = (fixtures / "diary.csv").read_bytes()
+    path = zip_factory({"a/diary.csv": data, "b/diary.csv": data})
+    with pytest.raises(ToolError) as excinfo:
+        load_export(path)
+    assert excinfo.value.code == errors.INVALID_EXPORT

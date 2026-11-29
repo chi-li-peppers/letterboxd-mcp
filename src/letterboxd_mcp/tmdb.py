@@ -70,7 +70,10 @@ class TMDB:
                 raise ToolError(
                     errors.TMDB_UNAVAILABLE, f"TMDB returned HTTP {response.status_code}"
                 )
-            return response.json()
+            try:
+                return response.json()
+            except ValueError as exc:
+                raise ToolError(errors.TMDB_UNAVAILABLE, "TMDB returned malformed JSON") from exc
         raise ToolError(errors.TMDB_UNAVAILABLE, "TMDB request failed")
 
     async def _lookup(

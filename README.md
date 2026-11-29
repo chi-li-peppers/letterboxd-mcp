@@ -163,14 +163,16 @@ No access to anyone else's account.
 
 `movies` is a list of `{"Title": str, "Year": int, "tmdbID": int}`. Writes `Title,Year,tmdbID` with
 CRLF-safe quoting, refuses to leave `LETTERBOXD_EXPORT_DIR`, refuses symlinks, refuses to overwrite an
-existing file unless `overwrite=true`, and writes atomically. Cells starting with `= + - @` are prefixed
+existing file unless `overwrite=true` (published with an atomic link, so parallel calls cannot race), and
+writes atomically. Cells starting with `= + - @` are prefixed
 with `'` so a spreadsheet cannot execute them as formulas. Import the result in
 Letterboxd → Settings → Import.
 
 ## Security notes
 
 - ZIPs are read in memory with limits (50 MB archive, 32 MB per member, 128 MB total, 200 members) and
-  every member name is checked for absolute paths, `..`, symlinks and encryption.
+  every member name is checked for absolute paths, `..`, symlinks and encryption. Two files with the same
+  name in one archive are rejected; symlinked CSVs inside an export folder are skipped, not followed.
 - Output paths are resolved before use; anything outside `LETTERBOXD_EXPORT_DIR` is refused.
 - Logs contain operation names, counts and error types — never file contents, film lists or API keys.
 - Cached data lives in SQLite with TTLs (RSS and watchlist 24 h, TMDB 30 days) and is invalidated when an

@@ -56,7 +56,7 @@ def _parse_entry(entry: Any) -> dict[str, Any]:
     year = _field(entry, "letterboxd_filmyear", "letterboxd:filmYear")
     if not title:
         # Fallback: "Film Title, 1975 - ★★★★"
-        head = raw_title.split(" - ")[0]
+        head = raw_title.rsplit(" - ", 1)[0]
         title, _, maybe_year = head.rpartition(", ")
         if maybe_year.strip().isdigit():
             year = year or maybe_year.strip()
