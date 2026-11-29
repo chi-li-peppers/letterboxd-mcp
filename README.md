@@ -142,7 +142,8 @@ fallback, by design.
 Year filtering works offline. Runtime and genre filtering need `TMDB_API_KEY`; without it you get
 `TMDB_UNAVAILABLE` instead of invented values. Response reports `checked`, `matched`, `unenriched`
 (films TMDB could not identify — never guessed) and whether metadata was partial or cached.
-At most 60 films are enriched per call to stay inside TMDB limits.
+At most 60 films are enriched per call to stay inside TMDB limits. If every TMDB lookup fails (bad key,
+outage) the tool returns `TMDB_UNAVAILABLE` instead of an empty partial list.
 
 ### `analyze_taste(username=None)`
 

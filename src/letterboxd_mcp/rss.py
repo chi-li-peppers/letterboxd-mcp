@@ -93,30 +93,36 @@ async def recent_activity(
 
     key = f"rss:{username.lower()}"
     cached = cache.get(key)
-    if cached:
+    if cached is not None:  # [] is a real cached answer, not a miss
         return cached[:limit], True
 
     url = f"https://letterboxd.com/{quote(username)}/rss/"
     try:
         async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
-            response = await client.get(url, headers={"User-Agent": USER_AGENT})
+            async with client.stream("GET", url, headers={"User-Agent": USER_AGENT}) as response:
+                if response.status_code == 404:
+                    raise ToolError(
+                        errors.RSS_UNAVAILABLE,
+                        "No public Letterboxd RSS for this username (profile missing or RSS disabled)",
+                    )
+                if response.status_code != 200:
+                    raise ToolError(
+                        errors.RSS_UNAVAILABLE,
+                        f"Letterboxd RSS returned HTTP {response.status_code}",
+                    )
+                chunks = bytearray()
+                async for chunk in response.aiter_bytes():
+                    chunks.extend(chunk)
+                    if len(chunks) > MAX_BYTES:
+                        raise ToolError(
+                            errors.RSS_UNAVAILABLE, "Letterboxd RSS response is unexpectedly large"
+                        )
+                body = bytes(chunks)
     except httpx.HTTPError as exc:
         log.info("rss request failed: %s", type(exc).__name__)
         raise ToolError(errors.RSS_UNAVAILABLE, "Could not reach Letterboxd RSS") from exc
 
-    if response.status_code == 404:
-        raise ToolError(
-            errors.RSS_UNAVAILABLE,
-            "No public Letterboxd RSS for this username (profile missing or RSS disabled)",
-        )
-    if response.status_code != 200:
-        raise ToolError(
-            errors.RSS_UNAVAILABLE, f"Letterboxd RSS returned HTTP {response.status_code}"
-        )
-    if len(response.content) > MAX_BYTES:
-        raise ToolError(errors.RSS_UNAVAILABLE, "Letterboxd RSS response is unexpectedly large")
-
-    feed = feedparser.parse(response.content)
+    feed = feedparser.parse(body)
     if feed.get("bozo") and not feed.get("entries"):
         raise ToolError(errors.RSS_UNAVAILABLE, "Letterboxd RSS response is not valid RSS")
 

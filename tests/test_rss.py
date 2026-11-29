@@ -58,11 +58,16 @@ async def test_second_call_uses_cache(cache, fixtures) -> None:
 
 @pytest.mark.anyio
 @respx.mock
-async def test_empty_feed_is_not_an_error(cache) -> None:
+async def test_empty_feed_is_cached(cache) -> None:
     empty = b'<?xml version="1.0"?><rss version="2.0"><channel><title>x</title></channel></rss>'
-    respx.get(RSS_URL).mock(return_value=httpx.Response(200, content=empty))
+    route = respx.get(RSS_URL).mock(return_value=httpx.Response(200, content=empty))
     activities, _ = await recent_activity("example_user", 10, cache)
     assert activities == []
+
+    cached_again, from_cache = await recent_activity("example_user", 10, cache)
+    assert cached_again == []
+    assert from_cache is True
+    assert route.call_count == 1  # an empty feed is an answer, not a cache miss
 
 
 @pytest.mark.anyio

@@ -11,7 +11,7 @@ from mcp.server.mcpserver import MCPServer
 from . import __version__, errors
 from .cache import Cache
 from .config import Settings
-from .models import fail
+from .models import MovieRow, fail
 from .tmdb import TMDB
 from .tools.activity import get_recent_activity as _recent_activity
 from .tools.export import export_recommendations_csv as _export_csv
@@ -85,11 +85,14 @@ def build_server(settings: Settings | None = None) -> MCPServer:
 
     @server.tool()
     async def export_recommendations_csv(
-        movies: list[dict[str, Any]], output_path: str, overwrite: bool = False
+        movies: list[MovieRow], output_path: str, overwrite: bool = False
     ) -> dict[str, Any]:
         """Write a Letterboxd-compatible CSV (Title,Year,tmdbID) inside LETTERBOXD_EXPORT_DIR."""
         return await _export_csv(
-            settings, movies=movies, output_path=output_path, overwrite=overwrite
+            settings,
+            movies=[movie.model_dump() for movie in movies],
+            output_path=output_path,
+            overwrite=overwrite,
         )
 
     return server
@@ -102,6 +105,9 @@ def main() -> None:
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s %(message)s",
     )
+    # httpx logs full request URLs at INFO: that would put TMDB api_key and usernames into stderr.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("httpcore").setLevel(logging.WARNING)
     build_server().run()
 
 

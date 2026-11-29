@@ -104,9 +104,11 @@ async def export_recommendations_csv(
             handle.flush()
             os.fsync(handle.fileno())
         os.replace(tmp, target)
-    except OSError as exc:
+    except Exception as exc:
         Path(tmp).unlink(missing_ok=True)
-        raise ToolError(errors.FILE_ACCESS_DENIED, "could not write the CSV file") from exc
+        if isinstance(exc, OSError):
+            raise ToolError(errors.FILE_ACCESS_DENIED, "could not write the CSV file") from exc
+        raise
 
     return (
         {"path": str(target), "rows": len(rows), "columns": list(COLUMNS)},

@@ -101,11 +101,12 @@ class TMDB:
             return None, False
 
         details: dict[str, Any] = {}
+        details_ok = True
         try:
             details = await self._get(client, f"/movie/{match['id']}", {})
         except ToolError:
             # Details only add runtime/genres; a search hit is still useful.
-            pass
+            details_ok = False
 
         record = {
             "found": True,
@@ -116,7 +117,9 @@ class TMDB:
             "runtime": details.get("runtime"),
             "genres": [genre.get("name") for genre in details.get("genres", []) if genre.get("name")],
         }
-        self.cache.set(key, record, CACHE_TTL)
+        # A failed details call must not pin a runtime-less record in the cache for 30 days.
+        if details_ok:
+            self.cache.set(key, record, CACHE_TTL)
         return record, False
 
     async def enrich_many(
@@ -131,6 +134,12 @@ class TMDB:
         records: dict[str, dict[str, Any]] = {}
         failures: list[dict[str, str]] = []
         used_cache = False
+
+        # Duplicate films in an export must not cost duplicate API calls.
+        unique: dict[str, tuple[str, int | None]] = {}
+        for title, year in items:
+            unique.setdefault(f"{normalize_title(title)}:{normalize_year(year) or ''}", (title, year))
+        items = list(unique.values())
 
         async with httpx.AsyncClient(
             timeout=self.timeout, headers={"User-Agent": USER_AGENT}
@@ -151,6 +160,10 @@ class TMDB:
                     records[f"{normalize_title(title)}:{normalize_year(year) or ''}"] = record
 
             await asyncio.gather(*(one(title, year) for title, year in items))
+
+        if failures and not records and len(failures) == len(items):
+            # Every lookup failed: that is a broken configuration (bad key, outage), not a partial result.
+            raise ToolError(failures[0]["code"], "TMDB lookups failed for every film")
 
         log.info("tmdb enriched %d/%d films", len(records), len(items))
         return records, failures, used_cache

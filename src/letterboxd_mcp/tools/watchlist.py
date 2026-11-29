@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 from .. import errors
@@ -22,7 +23,7 @@ async def get_watchlist(
     settings: Settings, cache: Cache, tmdb: TMDB, *, username: str | None = None
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     profile = "default" if username in (None, "", "default") else username
-    export, cached = read_export(settings, cache, profile)
+    export, cached = await asyncio.to_thread(read_export, settings, cache, profile)
     rows = watchlist_rows(export)
     return (
         {"movies": rows, "count": len(rows)},
@@ -42,7 +43,7 @@ async def filter_watchlist(
     genres: list[str] | None = None,
     limit: int = 50,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    export, cached = read_export(settings, cache)
+    export, cached = await asyncio.to_thread(read_export, settings, cache)
     data, metadata = await filter_core(
         export,
         tmdb,
@@ -61,7 +62,7 @@ async def compare_watchlists(
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     if not user1 or not user2:
         raise ToolError(errors.INVALID_ARGUMENT, "user1 and user2 must be configured profile names")
-    first, _ = read_export(settings, cache, user1)
-    second, _ = read_export(settings, cache, user2)
+    first, _ = await asyncio.to_thread(read_export, settings, cache, user1)
+    second, _ = await asyncio.to_thread(read_export, settings, cache, user2)
     data = compare_core(first, second)
     return data, {"notes": [LOCAL_SNAPSHOT_NOTE]}

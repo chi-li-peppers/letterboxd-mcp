@@ -28,6 +28,14 @@ class Envelope(BaseModel):
     metadata: Metadata
 
 
+class MovieRow(BaseModel):
+    """Shape of one `movies` item for export_recommendations_csv (Letterboxd import columns)."""
+
+    Title: str | None = Field(default=None, description="Film title")
+    Year: int | None = Field(default=None, description="Release year, four digits")
+    tmdbID: int | None = Field(default=None, description="TMDB movie id, required by Letterboxd import")
+
+
 def ok(data: Any, metadata: Metadata | dict[str, Any] | None = None) -> dict[str, Any]:
     return Envelope(
         success=True, data=data, error=None, metadata=_meta(metadata)

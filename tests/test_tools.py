@@ -75,3 +75,16 @@ async def test_export_cache_invalidates_on_file_change(tmp_path: Path, cache) ->
     third, cached_changed = read_export(local, cache)
     assert cached_changed is False
     assert len(third.file("watched")) == 2
+
+
+def test_corrupt_cache_is_recreated(tmp_path: Path) -> None:
+    from letterboxd_mcp.cache import Cache
+
+    cache_dir = tmp_path / "cache"
+    cache_dir.mkdir()
+    (cache_dir / "cache.sqlite3").write_bytes(b"this is not a database")
+
+    cache = Cache(cache_dir)
+    assert cache.enabled is True
+    cache.set("k", {"value": 1}, 60)
+    assert cache.get("k") == {"value": 1}

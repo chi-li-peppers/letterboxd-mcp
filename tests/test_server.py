@@ -53,6 +53,13 @@ async def test_stdio_client_discovery_and_calls(tmp_path: Path, fixtures: Path) 
             assert watchlist["success"] is True
             assert watchlist["data"]["count"] == 3
 
+            export_tool = next(t for t in tools.tools if t.name == "export_recommendations_csv")
+            schema = export_tool.input_schema
+            item = schema["properties"]["movies"]["items"]
+            if "$ref" in item:
+                item = schema.get("$defs", {}).get(item["$ref"].rsplit("/", 1)[-1], item)
+            assert {"Title", "Year", "tmdbID"} <= set(item.get("properties", {}))
+
             taste = _payload(await session.call_tool("analyze_taste", {}))
             assert taste["data"]["statistics"]["films"]["unique_films"] == 3
 

@@ -26,8 +26,11 @@ def test_rating_statistics(fixtures: Path) -> None:
 
 def test_years_and_tags(fixtures: Path) -> None:
     stats = analyze(load_export(fixtures))
-    assert stats["years"]["top_release_years"][0] == {"year": 2000, "count": 4}
-    assert stats["years"]["top_decades"][0] == {"decade": "2000s", "count": 4}
+    # Each film counts once for release-year stats, even when it is in watched, ratings and diary.
+    years = {entry["year"]: entry["count"] for entry in stats["years"]["top_release_years"]}
+    assert years == {2000: 1, 1995: 1, 1979: 1}
+    decades = {entry["decade"]: entry["count"] for entry in stats["years"]["top_decades"]}
+    assert decades == {"2000s": 1, "1990s": 1, "1970s": 1}
     assert stats["tags"][0] == {"tag": "slow", "count": 2}
 
 

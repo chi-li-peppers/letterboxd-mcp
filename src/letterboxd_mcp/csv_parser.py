@@ -154,10 +154,10 @@ def fingerprint(path: Path) -> str:
         for child in sorted(path.iterdir()):
             if child.is_file() and child.suffix.lower() == ".csv" and child.stem.lower() in KNOWN_FILES:
                 stat = child.stat()
-                parts.append(f"{child.name}:{stat.st_size}:{int(stat.st_mtime)}")
+                parts.append(f"{child.name}:{stat.st_size}:{stat.st_mtime_ns}")
         return "|".join(parts)
     stat = path.stat()
-    return f"{stat.st_size}:{int(stat.st_mtime)}"
+    return f"{stat.st_size}:{stat.st_mtime_ns}"
 
 
 def load_export(path: Path) -> Export:

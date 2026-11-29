@@ -40,10 +40,16 @@ def analyze(export: Export) -> dict[str, Any]:
     all_rows = watched + ratings + diary
 
     unique_films = {film_key(row) for row in all_rows}
+    # Year/decade stats count each film once: the same film in watched, ratings and diary is one film.
+    unique_rows = {}
+    for row in all_rows:
+        unique_rows.setdefault(film_key(row), row)
     rating_values = [v for v in (_to_float(row.get("rating")) for row in ratings) if v is not None]
     distribution = Counter(f"{value:g}" for value in rating_values)
 
-    release_years = [y for y in (normalize_year(row.get("year")) for row in all_rows) if y]
+    release_years = [
+        y for y in (normalize_year(row.get("year")) for row in unique_rows.values()) if y
+    ]
     decade_counter = Counter(f"{year // 10 * 10}s" for year in release_years)
 
     months = Counter(m for m in (_month(row.get("date", "")) for row in diary) if m)
