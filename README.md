@@ -1,5 +1,10 @@
 # letterboxd-mcp
 
+[![Tests](https://github.com/chi-li-peppers/letterboxd-mcp/actions/workflows/tests.yml/badge.svg)](https://github.com/chi-li-peppers/letterboxd-mcp/actions/workflows/tests.yml)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![MCP](https://img.shields.io/badge/MCP-stdio-orange.svg)](https://modelcontextprotocol.io)
+
 > Give your AI agent a taste in cinema.
 
 An unofficial [MCP](https://modelcontextprotocol.io) server that gives AI agents (Claude Desktop, Cursor,
@@ -8,6 +13,8 @@ and recent activity. It returns **facts** — counts, averages, lists — so the
 and the recommendations itself.
 
 **Unofficial MCP server. Not affiliated with or endorsed by Letterboxd.**
+
+![letterboxd-mcp demo](docs/demo.svg)
 
 ## What it does
 
@@ -36,6 +43,15 @@ Every tool returns the same envelope:
 On failure `data` is `null`, `error` is `{"code": "...", "message": "..."}` and the code is one of:
 `EXPORT_NOT_FOUND`, `INVALID_EXPORT`, `INVALID_PROFILE`, `RSS_UNAVAILABLE`, `TMDB_UNAVAILABLE`,
 `TMDB_RATE_LIMITED`, `INVALID_ARGUMENT`, `FILE_ACCESS_DENIED`, `FILE_ALREADY_EXISTS`, `INTERNAL_ERROR`.
+
+## Example prompts
+
+Once connected to your MCP client, you can ask things like:
+
+- *"Analyze my Letterboxd taste — what decades and tags show up most in my high ratings?"*
+- *"Pick 5 films from my watchlist from the 1990s under 110 minutes in Crime or Thriller."*
+- *"Compare my watchlist with `friend` and export our shared picks to `weekend.csv` for Letterboxd import."*
+- *"What have I logged recently on Letterboxd?"*
 
 ## What it does not do
 

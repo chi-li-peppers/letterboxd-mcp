@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="470" viewBox="0 0 880 470" role="img" aria-label="letterboxd-mcp MCP session demo">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0d1117"/>
+      <stop offset="100%" stop-color="#141923"/>
+    </linearGradient>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <!-- Outer window -->
+  <rect x="16" y="12" width="848" height="442" rx="12" fill="url(#bg)" stroke="#2b3340" stroke-width="1.5" filter="url(#shadow)"/>
+
+  <!-- Title bar -->
+  <path d="M16 24 a12 12 0 0 1 12 -12 h824 a12 12 0 0 1 12 12 v26 h-848 z" fill="#161b22"/>
+  <line x1="16" y1="50" x2="864" y2="50" stroke="#2b3340" stroke-width="1"/>
+
+  <!-- Window controls -->
+  <circle cx="38" cy="31" r="6" fill="#ff5f56"/>
+  <circle cx="58" cy="31" r="6" fill="#ffbd2e"/>
+  <circle cx="78" cy="31" r="6" fill="#27c93f"/>
+
+  <!-- Title -->
+  <text x="440" y="35" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" fill="#8b949e">
+    letterboxd-mcp  —  MCP stdio server
+  </text>
+
+  <!-- Subtle 3-dot cinema accent -->
+  <circle cx="808" cy="31" r="5" fill="#ff8000"/>
+  <circle cx="822" cy="31" r="5" fill="#00e054"/>
+  <circle cx="836" cy="31" r="5" fill="#40bcf4"/>
+
+  <!-- Terminal content -->
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13">
+    <!-- Prompt 1 -->
+    <text x="36" y="82" fill="#40bcf4" font-weight="600">You</text>
+    <text x="72" y="82" fill="#e6edf3">What does my Letterboxd history say about my taste?</text>
+
+    <!-- Tool call 1 -->
+    <text x="36" y="106" fill="#8b949e">▸</text>
+    <text x="50" y="106" fill="#00e054">call_tool</text>
+    <text x="128" y="106" fill="#ff8000">analyze_taste</text>
+    <text x="234" y="106" fill="#8b949e">({})</text>
+
+    <!-- Tool result 1 -->
+    <rect x="46" y="118" width="794" height="94" rx="6" fill="#0b0f15" stroke="#232b37" stroke-width="1"/>
+    <text x="60" y="138" fill="#8b949e">{ <tspan fill="#79c0ff">"success"</tspan>: <tspan fill="#56d364">true</tspan>, <tspan fill="#79c0ff">"metadata"</tspan>: { <tspan fill="#79c0ff">"source"</tspan>: <tspan fill="#a5d6ff">"local_export"</tspan>, <tspan fill="#79c0ff">"cached"</tspan>: <tspan fill="#56d364">true</tspan> },</text>
+    <text x="60" y="158" fill="#8b949e">  <tspan fill="#79c0ff">"films"</tspan>: { <tspan fill="#79c0ff">"unique_films"</tspan>: <tspan fill="#ff8000">412</tspan>, <tspan fill="#79c0ff">"diary_entries"</tspan>: <tspan fill="#ff8000">468</tspan>, <tspan fill="#79c0ff">"rewatches"</tspan>: <tspan fill="#ff8000">56</tspan> },</text>
+    <text x="60" y="178" fill="#8b949e">  <tspan fill="#79c0ff">"ratings"</tspan>: { <tspan fill="#79c0ff">"average"</tspan>: <tspan fill="#ff8000">3.92</tspan>, <tspan fill="#79c0ff">"median"</tspan>: <tspan fill="#ff8000">4.0</tspan> },</text>
+    <text x="60" y="198" fill="#8b949e">  <tspan fill="#79c0ff">"top_decades"</tspan>: [<tspan fill="#a5d6ff">"1990s"</tspan>, <tspan fill="#a5d6ff">"1970s"</tspan>, <tspan fill="#a5d6ff">"2000s"</tspan>], <tspan fill="#79c0ff">"tags"</tspan>: [<tspan fill="#a5d6ff">"slow"</tspan>, <tspan fill="#a5d6ff">"noir"</tspan>, <tspan fill="#a5d6ff">"theater"</tspan>] }</text>
+
+    <!-- Prompt 2 -->
+    <text x="36" y="242" fill="#40bcf4" font-weight="600">You</text>
+    <text x="72" y="242" fill="#e6edf3">Find shared watchlist picks with friend and export them for Letterboxd import.</text>
+
+    <!-- Tool call 2 -->
+    <text x="36" y="266" fill="#8b949e">▸</text>
+    <text x="50" y="266" fill="#00e054">call_tool</text>
+    <text x="128" y="266" fill="#ff8000">compare_watchlists</text>
+    <text x="276" y="266" fill="#8b949e">({"user1": "default", "user2": "friend"})</text>
+
+    <!-- Tool result 2 -->
+    <rect x="46" y="278" width="794" height="52" rx="6" fill="#0b0f15" stroke="#232b37" stroke-width="1"/>
+    <text x="60" y="298" fill="#8b949e">{ <tspan fill="#79c0ff">"counts"</tspan>: { <tspan fill="#79c0ff">"shared"</tspan>: <tspan fill="#ff8000">14</tspan>, <tspan fill="#79c0ff">"only_first"</tspan>: <tspan fill="#ff8000">83</tspan>, <tspan fill="#79c0ff">"only_second"</tspan>: <tspan fill="#ff8000">61</tspan>, <tspan fill="#79c0ff">"ambiguous"</tspan>: <tspan fill="#ff8000">0</tspan> },</text>
+    <text x="60" y="318" fill="#8b949e">  <tspan fill="#79c0ff">"shared"</tspan>: [<tspan fill="#a5d6ff">"Heat (1995)"</tspan>, <tspan fill="#a5d6ff">"Stalker (1979)"</tspan>, <tspan fill="#a5d6ff">"In the Mood for Love (2000)"</tspan>, ...] }</text>
+
+    <!-- Tool call 3 -->
+    <text x="36" y="356" fill="#8b949e">▸</text>
+    <text x="50" y="356" fill="#00e054">call_tool</text>
+    <text x="128" y="356" fill="#ff8000">export_recommendations_csv</text>
+    <text x="342" y="356" fill="#8b949e">({"output_path": "weekend.csv", "movies": [...]})</text>
+
+    <!-- Tool result 3 -->
+    <rect x="46" y="368" width="794" height="52" rx="6" fill="#0b0f15" stroke="#232b37" stroke-width="1"/>
+    <text x="60" y="388" fill="#8b949e">{ <tspan fill="#79c0ff">"success"</tspan>: <tspan fill="#56d364">true</tspan>, <tspan fill="#79c0ff">"rows"</tspan>: <tspan fill="#ff8000">14</tspan>, <tspan fill="#79c0ff">"columns"</tspan>: [<tspan fill="#a5d6ff">"Title"</tspan>, <tspan fill="#a5d6ff">"Year"</tspan>, <tspan fill="#a5d6ff">"tmdbID"</tspan>],</text>
+    <text x="60" y="408" fill="#8b949e">  <tspan fill="#79c0ff">"path"</tspan>: <tspan fill="#a5d6ff">"/Users/you/letterboxd-exports/weekend.csv"</tspan> }</text>
+
+    <!-- Footer status -->
+    <text x="36" y="440" fill="#56d364">✓</text>
+    <text x="52" y="440" fill="#8b949e">Local export + public RSS only  •  Zero scraping  •  Atomic CSV export</text>
+  </g>
+</svg>
