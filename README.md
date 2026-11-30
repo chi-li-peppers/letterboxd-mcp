@@ -218,6 +218,10 @@ ruff check .
 Open an issue with: the tool name, the error `code`, your Python version, and whether the export is a ZIP
 or a folder. Do not paste your export or your API key.
 
+## Support
+
+If `letterboxd-mcp` saves you time, consider supporting development on [Patreon](https://www.patreon.com/c/chi_li_peppers) or starring the repository.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).

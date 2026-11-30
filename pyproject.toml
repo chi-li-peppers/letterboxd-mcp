@@ -25,6 +25,11 @@ dev = ["pytest>=8", "respx>=0.21", "ruff>=0.5"]
 [project.scripts]
 letterboxd-mcp = "letterboxd_mcp.server:main"
 
+[project.urls]
+Homepage = "https://github.com/chi-li-peppers/letterboxd-mcp"
+Repository = "https://github.com/chi-li-peppers/letterboxd-mcp"
+Issues = "https://github.com/chi-li-peppers/letterboxd-mcp/issues"
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
