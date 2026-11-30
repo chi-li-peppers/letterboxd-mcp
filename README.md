@@ -137,7 +137,7 @@ fallback, by design.
 `{"movies": [{title, year, letterboxd_uri, tmdb_id, position}], "count"}` and metadata with
 `files` + `export_modified`. This is a snapshot of your last export, not live data.
 
-### `filter_watchlist(max_runtime=None, min_year=None, max_year=None, genres=None, limit=50)`
+### `filter_watchlist(username=None, max_runtime=None, min_year=None, max_year=None, genres=None, limit=50)`
 
 Year filtering works offline. Runtime and genre filtering need `TMDB_API_KEY`; without it you get
 `TMDB_UNAVAILABLE` instead of invented values. Response reports `checked`, `matched`, `unenriched`

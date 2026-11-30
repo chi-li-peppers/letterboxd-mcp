@@ -127,3 +127,12 @@ async def test_bad_limit_is_rejected(cache) -> None:
     with pytest.raises(ToolError) as excinfo:
         await recent_activity("example_user", 0, cache)
     assert excinfo.value.code == errors.INVALID_ARGUMENT
+
+
+def test_half_star_fallback_rating() -> None:
+    from letterboxd_mcp.rss import _parse_entry
+
+    entry = _parse_entry({"title": "Bad Movie, 2024 - ½", "summary": "Watched on 2024-01-01"})
+    assert entry["title"] == "Bad Movie"
+    assert entry["year"] == 2024
+    assert entry["rating"] == 0.5

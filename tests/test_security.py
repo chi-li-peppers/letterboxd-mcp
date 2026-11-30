@@ -126,3 +126,35 @@ def test_symlinked_csv_in_export_folder_is_ignored(tmp_path: Path) -> None:
     export = load_export(export_dir)
     assert "watchlist" not in export.rows
     assert [row["name"] for row in export.file("watched")] == ["Heat"]
+
+
+@pytest.mark.anyio
+async def test_non_positive_tmdb_id_is_rejected(settings: Settings) -> None:
+    for bad_id in (0, -5, "0"):
+        response = await export_recommendations_csv(
+            settings,
+            movies=[{"Title": "Heat", "Year": 1995, "tmdbID": bad_id}],
+            output_path="pick.csv",
+        )
+        assert response["success"] is False
+        assert response["error"]["code"] == errors.INVALID_ARGUMENT
+
+
+@pytest.mark.anyio
+async def test_movie_row_accepts_lowercase_aliases(settings: Settings) -> None:
+    from letterboxd_mcp.models import MovieRow
+
+    row = MovieRow.model_validate({"title": "Heat", "year": 1995, "tmdb_id": 949})
+    response = await export_recommendations_csv(
+        settings, movies=[row.model_dump()], output_path="lower.csv"
+    )
+    assert response["success"] is True
+
+
+@pytest.mark.anyio
+async def test_null_byte_in_output_path_is_rejected(settings: Settings) -> None:
+    response = await export_recommendations_csv(
+        settings, movies=MOVIES, output_path="pick\x00.csv"
+    )
+    assert response["success"] is False
+    assert response["error"]["code"] == errors.INVALID_ARGUMENT

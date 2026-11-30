@@ -80,7 +80,7 @@ class TMDB:
         self, client: httpx.AsyncClient, title: str, year: int | None
     ) -> tuple[dict[str, Any] | None, bool]:
         key = f"tmdb:film:{normalize_title(title)}:{normalize_year(year) or ''}"
-        cached = self.cache.get(key)
+        cached = await asyncio.to_thread(self.cache.get, key)
         if cached is not None:
             return (cached if cached.get("found") else None), True
 
@@ -100,7 +100,7 @@ class TMDB:
         match = best_candidate(title, year, candidates)
         if match is None:
             # Cache the miss too, otherwise every call burns the same search request.
-            self.cache.set(key, {"found": False}, CACHE_TTL)
+            await asyncio.to_thread(self.cache.set, key, {"found": False}, CACHE_TTL)
             return None, False
 
         details: dict[str, Any] = {}
@@ -111,18 +111,20 @@ class TMDB:
             # Details only add runtime/genres; a search hit is still useful.
             details_ok = False
 
+        raw_runtime = details.get("runtime")
+        runtime = raw_runtime if isinstance(raw_runtime, int) and raw_runtime > 0 else None
         record = {
             "found": True,
             "tmdb_id": match["id"],
             "title": details.get("title") or match.get("title"),
             "original_title": details.get("original_title"),
             "year": normalize_year((details.get("release_date") or match.get("release_date") or "")[:4]),
-            "runtime": details.get("runtime"),
+            "runtime": runtime,
             "genres": [genre.get("name") for genre in details.get("genres", []) if genre.get("name")],
         }
         # A failed details call must not pin a runtime-less record in the cache for 30 days.
         if details_ok:
-            self.cache.set(key, record, CACHE_TTL)
+            await asyncio.to_thread(self.cache.set, key, record, CACHE_TTL)
         return record, False
 
     async def enrich_many(

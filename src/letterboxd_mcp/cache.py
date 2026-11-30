@@ -112,7 +112,12 @@ class Cache:
         if row is None:
             return None
         value, expires = row
-        if expires < time.time():
+        try:
+            expired = float(expires) < time.time()
+        except (TypeError, ValueError):
+            self.delete(key)
+            return None
+        if expired:
             self.delete(key)
             return None
         try:

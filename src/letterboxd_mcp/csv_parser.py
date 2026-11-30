@@ -122,7 +122,15 @@ def _from_zip(path: Path) -> dict[str, list[dict[str, str]]]:
                             f"Archive contains more than one {stem.lower()}.csv",
                         )
                     wanted[stem.lower()] = info
-            return {name: _parse_csv(_read_member(zf, info), name) for name, info in wanted.items()}
+            parsed: dict[str, list[dict[str, str]]] = {}
+            actual_total = 0
+            for name, info in wanted.items():
+                data = _read_member(zf, info)
+                actual_total += len(data)
+                if actual_total > MAX_TOTAL_BYTES:
+                    raise ToolError(errors.INVALID_EXPORT, "Archive expands beyond the size limit")
+                parsed[name] = _parse_csv(data, name)
+            return parsed
     except ToolError:
         raise
     except (zipfile.BadZipFile, zlib.error, EOFError, OSError, NotImplementedError, RuntimeError) as exc:

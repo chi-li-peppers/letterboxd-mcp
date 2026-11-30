@@ -52,7 +52,9 @@ def analyze(export: Export) -> dict[str, Any]:
     ]
     decade_counter = Counter(f"{year // 10 * 10}s" for year in release_years)
 
-    months = Counter(m for m in (_month(row.get("date", "")) for row in diary) if m)
+    months = Counter(
+        m for m in (_month(row.get("watched date") or row.get("date", "")) for row in diary) if m
+    )
     rewatches = sum(
         1 for row in diary if (row.get("rewatch") or "").strip().lower() in ("yes", "true", "1")
     )

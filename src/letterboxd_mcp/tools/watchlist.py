@@ -37,13 +37,15 @@ async def filter_watchlist(
     cache: Cache,
     tmdb: TMDB,
     *,
+    username: str | None = None,
     max_runtime: int | None = None,
     min_year: int | None = None,
     max_year: int | None = None,
     genres: list[str] | None = None,
     limit: int = 50,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    export, cached = await asyncio.to_thread(read_export, settings, cache)
+    profile = "default" if username in (None, "", "default") else username
+    export, cached = await asyncio.to_thread(read_export, settings, cache, profile)
     data, metadata = await filter_core(
         export,
         tmdb,

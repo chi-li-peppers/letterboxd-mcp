@@ -55,6 +55,7 @@ def build_server(settings: Settings | None = None) -> MCPServer:
 
     @server.tool()
     async def filter_watchlist(
+        username: str | None = None,
         max_runtime: int | None = None,
         min_year: int | None = None,
         max_year: int | None = None,
@@ -66,6 +67,7 @@ def build_server(settings: Settings | None = None) -> MCPServer:
             settings,
             cache,
             tmdb,
+            username=username,
             max_runtime=max_runtime,
             min_year=min_year,
             max_year=max_year,

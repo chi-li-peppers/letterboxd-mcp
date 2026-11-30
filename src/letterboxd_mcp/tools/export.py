@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import csv
 import os
 import tempfile
@@ -46,6 +47,8 @@ def _validate(movies: Any) -> list[dict[str, str]]:
             tmdb_id = int(str(raw_tmdb))
         except ValueError as exc:
             raise ToolError(errors.INVALID_ARGUMENT, f"movies[{index}] has an invalid tmdbID") from exc
+        if tmdb_id < 1:
+            raise ToolError(errors.INVALID_ARGUMENT, f"movies[{index}] has an invalid tmdbID")
         rows.append({"Title": sanitize_cell(title), "Year": str(year), "tmdbID": str(tmdb_id)})
     return rows
 
@@ -53,6 +56,8 @@ def _validate(movies: Any) -> list[dict[str, str]]:
 def _target(settings: Settings, output_path: str) -> Path:
     if not output_path or not str(output_path).strip():
         raise ToolError(errors.INVALID_ARGUMENT, "output_path is required")
+    if "\x00" in str(output_path):
+        raise ToolError(errors.INVALID_ARGUMENT, "output_path contains an invalid null byte")
     raw = Path(os.path.expanduser(str(output_path).strip()))
     if not raw.is_absolute():
         raw = settings.export_dir / raw
@@ -77,15 +82,9 @@ def _target(settings: Settings, output_path: str) -> Path:
     return target
 
 
-@tool("export_recommendations_csv", source="file")
-async def export_recommendations_csv(
-    settings: Settings,
-    *,
-    movies: Any,
-    output_path: str,
-    overwrite: bool = False,
-) -> tuple[dict[str, Any], dict[str, Any]]:
-    rows = _validate(movies)
+def _write_csv(
+    settings: Settings, rows: list[dict[str, str]], output_path: str, overwrite: bool
+) -> Path:
     target = _target(settings, output_path)
     if target.exists() and not overwrite:
         raise ToolError(
@@ -116,6 +115,19 @@ async def export_recommendations_csv(
         if isinstance(exc, OSError):
             raise ToolError(errors.FILE_ACCESS_DENIED, "could not write the CSV file") from exc
         raise
+    return target
+
+
+@tool("export_recommendations_csv", source="file")
+async def export_recommendations_csv(
+    settings: Settings,
+    *,
+    movies: Any,
+    output_path: str,
+    overwrite: bool = False,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    rows = _validate(movies)
+    target = await asyncio.to_thread(_write_csv, settings, rows, output_path, overwrite)
 
     return (
         {"path": str(target), "rows": len(rows), "columns": list(COLUMNS)},

@@ -100,7 +100,7 @@ async def filter_watchlist(
             matched.append(row)
             continue
         runtime, row_genres = row.get("runtime"), row.get("genres")
-        if runtime is None or row_genres is None:
+        if (max_runtime is not None and runtime is None) or (wanted_genres and row_genres is None):
             unenriched += 1
             continue
         if max_runtime is not None and runtime > max_runtime:

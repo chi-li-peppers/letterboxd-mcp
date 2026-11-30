@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 from typing import Any
@@ -39,11 +40,11 @@ def _rating(value: Any) -> float | None:
 
 
 def _stars(text: str | None) -> float | None:
-    """'★★★½' -> 3.5, used only when the feed has no explicit rating element."""
+    """'★★★½' -> 3.5, '½' -> 0.5, used only when the feed has no explicit rating element."""
     if not text:
         return None
-    stars = text.count("★")
-    return float(stars) + (0.5 if "½" in text else 0.0) if stars else None
+    total = float(text.count("★")) + (0.5 if "½" in text else 0.0)
+    return total if total > 0 else None
 
 
 def _truthy(value: Any) -> bool:
@@ -64,7 +65,8 @@ def _parse_entry(entry: Any) -> dict[str, Any]:
             title = head
     rating = _rating(_field(entry, "letterboxd_memberrating", "letterboxd:memberRating"))
     if rating is None:
-        rating = _stars(raw_title.split(" - ")[-1] if "★" in raw_title else None)
+        tail = raw_title.rsplit(" - ", 1)[-1]
+        rating = _stars(tail if ("★" in tail or "½" in tail) else None)
     watched = _field(entry, "letterboxd_watcheddate", "letterboxd:watchedDate")
     published = entry.get("published") or entry.get("updated")
     summary = re.sub(r"<[^>]+>", "", entry.get("summary") or "").strip()
@@ -92,7 +94,7 @@ async def recent_activity(
         raise ToolError(errors.INVALID_ARGUMENT, f"limit must be between 1 and {MAX_LIMIT}")
 
     key = f"rss:{username.lower()}"
-    cached = cache.get(key)
+    cached = await asyncio.to_thread(cache.get, key)
     if cached is not None:  # [] is a real cached answer, not a miss
         return cached[:limit], True
 
@@ -122,11 +124,11 @@ async def recent_activity(
         log.info("rss request failed: %s", type(exc).__name__)
         raise ToolError(errors.RSS_UNAVAILABLE, "Could not reach Letterboxd RSS") from exc
 
-    feed = feedparser.parse(body)
+    feed = await asyncio.to_thread(feedparser.parse, body)
     if feed.get("bozo") and not feed.get("entries"):
         raise ToolError(errors.RSS_UNAVAILABLE, "Letterboxd RSS response is not valid RSS")
 
     activities = [_parse_entry(entry) for entry in feed.get("entries", [])]
-    cache.set(key, activities, CACHE_TTL)
+    await asyncio.to_thread(cache.set, key, activities, CACHE_TTL)
     log.info("rss fetched: entries=%d", len(activities))
     return activities[:limit], False

@@ -108,3 +108,52 @@ async def test_filter_is_marked_partial_when_films_are_unmatched(settings: Setti
     assert data["unenriched"] == 3
     assert metadata["partial"] is True
     assert metadata["notes"]
+
+
+@pytest.mark.anyio
+async def test_filter_watchlist_tool_supports_username_profile(settings: Settings, cache) -> None:
+    from letterboxd_mcp.tools.watchlist import filter_watchlist as filter_tool
+
+    response = await filter_tool(settings, cache, TMDB(None, cache), username="friend")
+    assert response["success"] is True
+    assert response["data"]["watchlist_total"] >= 1
+
+
+@pytest.mark.anyio
+@respx.mock
+async def test_zero_runtime_is_unknown_and_does_not_block_genre_filter(
+    tmp_path: Path, cache
+) -> None:
+    from letterboxd_mcp.csv_parser import load_export
+
+    (tmp_path / "watchlist.csv").write_text(
+        "Date,Name,Year\n2024-01-01,Unreleased Film,2026\n", encoding="utf-8"
+    )
+    respx.get("https://api.themoviedb.org/3/search/movie").mock(
+        return_value=httpx.Response(
+            200,
+            json={"results": [{"id": 777, "title": "Unreleased Film", "release_date": "2026-05-01"}]},
+        )
+    )
+    respx.get("https://api.themoviedb.org/3/movie/777").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "id": 777,
+                "title": "Unreleased Film",
+                "release_date": "2026-05-01",
+                "runtime": 0,
+                "genres": [{"name": "Drama"}],
+            },
+        )
+    )
+    export = load_export(tmp_path)
+    tmdb = TMDB("test-key", cache)
+
+    by_runtime, _ = await filter_watchlist(export, tmdb, max_runtime=120)
+    assert by_runtime["matched"] == 0
+    assert by_runtime["unenriched"] == 1
+
+    by_genre, _ = await filter_watchlist(export, tmdb, genres=["Drama"])
+    assert by_genre["matched"] == 1
+    assert by_genre["movies"][0]["title"] == "Unreleased Film"

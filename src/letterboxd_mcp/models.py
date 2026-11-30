@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class ErrorBody(BaseModel):
@@ -30,6 +30,8 @@ class Envelope(BaseModel):
 
 class MovieRow(BaseModel):
     """Shape of one `movies` item for export_recommendations_csv (Letterboxd import columns)."""
+
+    model_config = ConfigDict(extra="allow")
 
     Title: str | None = Field(default=None, description="Film title")
     Year: int | None = Field(default=None, description="Release year, four digits")

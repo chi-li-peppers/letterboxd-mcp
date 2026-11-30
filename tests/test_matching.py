@@ -80,3 +80,13 @@ def test_best_candidate_refuses_ambiguity() -> None:
 def test_best_candidate_accepts_single_title_without_year() -> None:
     candidates = [{"id": 5, "title": "Stalker", "release_date": "1979-05-25"}]
     assert best_candidate("Stalker", None, candidates)["id"] == 5
+
+
+def test_duplicate_in_only_first_is_reported_as_ambiguous() -> None:
+    first = [{"name": "Solaris", "year": "1972"}, {"name": "Solaris", "year": "1972"}]
+    second = [{"name": "Heat", "year": "1995"}]
+    result = compare_lists(first, second)
+    assert result["counts"]["only_first"] == 0
+    assert result["counts"]["ambiguous"] == 1
+    assert len(result["ambiguous"][0]["first"]) == 2
+    assert result["ambiguous"][0]["second"] == []

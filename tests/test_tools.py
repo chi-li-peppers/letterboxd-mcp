@@ -108,3 +108,17 @@ def test_cache_schema_mismatch_rebuilds(tmp_path: Path) -> None:
     assert cache.enabled is True
     cache.set("k", {"value": 1}, 60)
     assert cache.get("k") == {"value": 1}
+
+
+def test_cache_corrupted_expires_is_non_fatal(tmp_path: Path) -> None:
+    import sqlite3
+
+    from letterboxd_mcp.cache import Cache
+
+    cache = Cache(tmp_path / "cache")
+    conn = sqlite3.connect(cache.path)
+    conn.execute("INSERT INTO kv(key, value, expires) VALUES ('bad', '{\"x\": 1}', 'not-a-float')")
+    conn.commit()
+    conn.close()
+
+    assert cache.get("bad") is None

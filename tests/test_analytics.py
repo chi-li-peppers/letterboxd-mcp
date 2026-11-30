@@ -63,3 +63,11 @@ def test_missing_ratings_is_reported(tmp_path: Path) -> None:
     stats = analyze(load_export(tmp_path))
     assert stats["films"]["unique_films"] == 1
     assert any("ratings.csv" in note for note in stats["notes"])
+
+
+def test_diary_prefers_watched_date_over_log_date(tmp_path: Path) -> None:
+    (tmp_path / "diary.csv").write_text(
+        "Date,Name,Year,Watched Date\n2024-05-01,Heat,1995,2024-02-14\n", encoding="utf-8"
+    )
+    stats = analyze(load_export(tmp_path))
+    assert stats["activity"]["by_month"] == [{"month": "2024-02", "count": 1}]

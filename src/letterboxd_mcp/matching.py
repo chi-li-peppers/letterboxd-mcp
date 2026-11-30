@@ -54,13 +54,15 @@ def compare_lists(first: list[dict[str, Any]], second: list[dict[str, Any]]) -> 
         return grouped
 
     left, right = index(first), index(second)
-    shared_keys = sorted(left.keys() & right.keys())
-    ambiguous_keys = [key for key in shared_keys if len(left[key]) > 1 or len(right[key]) > 1]
-    decided_keys = [key for key in shared_keys if key not in ambiguous_keys]
+    all_keys = sorted(left.keys() | right.keys())
+    ambiguous_keys = [
+        key for key in all_keys if len(left.get(key, ())) > 1 or len(right.get(key, ())) > 1
+    ]
+    ambiguous_set = set(ambiguous_keys)
 
-    shared = [left[key][0] for key in decided_keys]
-    only_first = [rows[0] for key, rows in left.items() if key not in right]
-    only_second = [rows[0] for key, rows in right.items() if key not in left]
+    shared = [left[key][0] for key in sorted(left.keys() & right.keys()) if key not in ambiguous_set]
+    only_first = [rows[0] for key, rows in left.items() if key not in right and key not in ambiguous_set]
+    only_second = [rows[0] for key, rows in right.items() if key not in left and key not in ambiguous_set]
     return {
         "shared": shared,
         "only_first": only_first,
@@ -75,7 +77,7 @@ def compare_lists(first: list[dict[str, Any]], second: list[dict[str, Any]]) -> 
         },
         # Duplicate title+year on either side is never resolved by picking a row.
         "ambiguous": [
-            {"first": left[key], "second": right[key]} for key in ambiguous_keys
+            {"first": left.get(key, []), "second": right.get(key, [])} for key in ambiguous_keys
         ],
     }
 
