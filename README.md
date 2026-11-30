@@ -54,7 +54,7 @@ Letterboxd → **Settings → Data → Export your data**. You get a ZIP with `d
 Requires Python 3.11+.
 
 ```bash
-git clone https://github.com/<you>/letterboxd-mcp
+git clone https://github.com/chi-li-peppers/letterboxd-mcp
 cd letterboxd-mcp
 uv venv && uv pip install -e .        # or: python -m venv .venv && .venv/bin/pip install -e .
 ```
@@ -68,7 +68,7 @@ LETTERBOXD_EXPORT_PATH=~/Downloads/letterboxd-export.zip letterboxd-mcp
 Or without installing, via [uvx](https://docs.astral.sh/uv/guides/tools/):
 
 ```bash
-uvx --from git+https://github.com/<you>/letterboxd-mcp letterboxd-mcp
+uvx --from git+https://github.com/chi-li-peppers/letterboxd-mcp letterboxd-mcp
 ```
 
 ## Configuration
